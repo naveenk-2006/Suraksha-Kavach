@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 
-const SpreadGraph = ({ devices }) => {
+const SpreadGraph = ({ devices, neutralizedIds = [] }) => {
+  const neutralizedSet = React.useMemo(() => new Set(neutralizedIds), [neutralizedIds])
   const nodes = useMemo(() => {
     if (!devices || !devices.length) return []
     const clusters = {
@@ -81,9 +82,10 @@ const SpreadGraph = ({ devices }) => {
                 <circle cx={n.x} cy={n.y} r={26} fill="none"
                   stroke="var(--critical)" strokeWidth="1.5" opacity="0.4" />
               )}
-              {isPred && (
+              {(isPred || neutralizedSet.has(n.id)) && (
                 <circle cx={n.x} cy={n.y} r={21} fill="none"
-                  stroke="var(--drifting)" strokeWidth="1.5" strokeDasharray="4 2" />
+                  stroke={neutralizedSet.has(n.id) ? '#63b3ed' : 'var(--drifting)'}
+                  strokeWidth="1.5" strokeDasharray="4 2" />
               )}
               <circle cx={n.x} cy={n.y} r={14} fill={sd} stroke={sc} strokeWidth="1.5" />
               <text x={n.x} y={n.y + 24} textAnchor="middle"

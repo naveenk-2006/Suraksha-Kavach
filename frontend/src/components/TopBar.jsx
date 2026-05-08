@@ -7,14 +7,14 @@ const severityColor = (value) => {
   return 'var(--critical)'
 }
 
-const TopBar = ({ networkStatus, onSpeedChange, currentSpeed }) => {
+const TopBar = ({ networkStatus, onSpeedChange, currentSpeed, neutralizedIds = [] }) => {
   const trust   = networkStatus?.network_trust_index ?? 100
   const counts  = networkStatus || {}
   const critical   = counts.critical_count   ?? 0
   const suspicious = counts.suspicious_count ?? 0
   const drifting   = counts.drifting_count   ?? 0
   const healthy    = counts.healthy_count    ?? 0
-  const atRisk     = critical + suspicious
+  const atRisk     = Math.max(0, (critical + suspicious) - neutralizedIds.length)
 
   return (
     <header

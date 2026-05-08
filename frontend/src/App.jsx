@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState, useCallback } from 'react'
 import TopBar from './components/TopBar.jsx'
 import NetworkOverview from './components/NetworkOverview.jsx'
 import DeviceGrid from "./components/DeviceGrid.jsx";
@@ -7,6 +7,7 @@ import AlertFeed from './components/AlertFeed.jsx'
 import BlockchainAudit from './components/BlockchainAudit.jsx'
 import SimulationControls from './components/SimulationControls.jsx'
 import ExplainabilityDrawer from './components/ExplainabilityDrawer.jsx'
+import SatelliteIntegration from './components/SatelliteIntegration.jsx'
 import useWebSocket from './hooks/useWebSocket.js'
 
 const App = () => {
@@ -20,11 +21,11 @@ const App = () => {
     resetSimulation,
     setSpeed
   } = useWebSocket()
-  const [selectedDevice, setSelectedDevice] = useState(null)
-  const [chainStatus, setChainStatus] = useState(null)
+  const [selectedDevice,  setSelectedDevice]  = useState(null)
+  const [chainStatus,     setChainStatus]     = useState(null)
+  const [neutralizedIds,  setNeutralizedIds]  = useState([])
 
   useEffect(() => {
-    // Fetch blockchain status periodically (not via WS)
     const fetchStatus = async () => {
       try {
         const res = await fetch('/api/blockchain/status')
@@ -42,13 +43,20 @@ const App = () => {
       try {
         const res = await fetch('/api/blockchain/logs?limit=50')
         const data = await res.json()
-        setBlockchainLogs(data)
+        // setBlockchainLogs handled by useWebSocket
       } catch (e) {
         console.error('Failed to fetch initial blockchain logs:', e)
       }
     }
     fetchInitialLogs()
   }, [])
+
+  const handleNeutralized = useCallback((ids) => setNeutralizedIds(ids), [])
+
+  // Clear when no critical devices (after reset)
+  React.useEffect(() => {
+    if (!devices.some(d => d.severity === 'CRITICAL')) setNeutralizedIds([])
+  }, [devices])
 
   const stats = networkStatus?.simulation_stats
 
@@ -72,6 +80,7 @@ const App = () => {
           networkStatus={networkStatus}
           onSpeedChange={setSpeed}
           currentSpeed={stats ? parseInt(stats.speed) : 1}
+          neutralizedIds={neutralizedIds}
         />
       </div>
 
@@ -120,14 +129,18 @@ const App = () => {
 
         {/* 2. Attack Propagation Map — FIRST */}
         <div style={{ marginBottom: 16 }}>
-          <SpreadGraph devices={devices} />
+          <SpreadGraph devices={devices} neutralizedIds={neutralizedIds} />
         </div>
 
         {/* 3. Device grid — critical on top, then healthy */}
-        <DeviceGrid devices={devices} onSelectDevice={setSelectedDevice} />
+        <DeviceGrid devices={devices} onSelectDevice={setSelectedDevice} onNeutralizedChange={handleNeutralized} />
 
-        {/* 4. Blockchain audit — last */}
+        {/* 4. Satellite integration */}
+        <SatelliteIntegration />
+
+        {/* 5. Blockchain audit */}
         <BlockchainAudit logs={blockchainLogs} status={chainStatus} />
+
       </main>
 
       <ExplainabilityDrawer device={selectedDevice} onClose={() => setSelectedDevice(null)} />
